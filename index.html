@@ -37,11 +37,94 @@ header h1 {
   letter-spacing: -0.02em; margin: 0 0 6px;
 }
 header p { margin: 0; color: var(--muted); }
+
+/* Bandeau "généré par IA" sous le titre */
+.mention-ia {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 14px; padding: 6px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.9rem; color: var(--muted);
+}
+.mention-ia strong { color: var(--ink); }
+
+/* Filtres */
+.filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 20px; }
+.filtres button {
+  font: 700 0.9rem/1 var(--body); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 16px; cursor: pointer;
+}
+.filtres button:hover { color: var(--ink); }
+.filtres button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
+/* Galerie */
+.galerie {
+  display: grid; gap: 20px; align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+}
+.oeuvre {
+  margin: 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden;
+}
+.oeuvre button {
+  display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in;
+}
+.oeuvre img { display: block; width: 100%; height: auto; transition: opacity .2s; }
+.oeuvre button:hover img { opacity: .92; }
+.oeuvre figcaption { padding: 12px 14px 14px; }
+.oeuvre .titre { font: 800 1.05rem/1.25 var(--display); margin: 0 0 8px; }
+.pastilles { display: flex; flex-wrap: wrap; gap: 6px; }
+
 .vide {
   margin-top: 32px; padding: 64px 20px; text-align: center; color: var(--muted);
   background: var(--surface); border: 1px dashed var(--line); border-radius: 10px;
 }
-.vide span { display: block; font-size: 2.4rem; margin-bottom: 8px; }
+
+/* Pastilles */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 700; line-height: 1.6;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line);
+}
+.badge.fanart { color: var(--accent); border-color: var(--accent); background: transparent; }
+
+/* Visionneuse plein écran */
+.visionneuse {
+  width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: rgba(10, 12, 20, .94); color: #E6E8F0;
+}
+.visionneuse::backdrop { background: rgba(10, 12, 20, .94); }
+.visionneuse[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.visionneuse img {
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 110px);
+  width: auto; height: auto; border-radius: 6px;
+}
+.visionneuse .legende { margin-top: 12px; text-align: center; padding: 0 16px; }
+.visionneuse .legende .titre { font: 800 1.1rem/1.3 var(--display); margin: 0 0 6px; }
+.visionneuse .pastilles { justify-content: center; }
+.visionneuse .badge { background: transparent; color: #C5CAD9; border-color: #4A5068; }
+.visionneuse .badge.fanart { color: #A5AEFF; border-color: #A5AEFF; }
+.nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 1.6rem; line-height: 1;
+}
+.nav:hover { background: rgba(255,255,255,.22); }
+.nav.prec { left: 12px; } .nav.suiv { right: 12px; }
+.fermer {
+  position: absolute; top: 12px; right: 12px;
+  width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 1.4rem;
+}
+.fermer:hover { background: rgba(255,255,255,.22); }
+
+/* Mentions légales en bas de page */
+.mentions {
+  margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line);
+  font-size: 0.85rem; color: var(--muted); max-width: 72ch;
+}
+.mentions h2 { font: 800 1rem/1.2 var(--display); color: var(--ink); margin: 0 0 10px; }
+.mentions p { margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -50,10 +133,208 @@ header p { margin: 0; color: var(--muted); }
   <header>
     <h1>Mes créations</h1>
     <p>Images générées avec ComfyUI.</p>
+    <p class="mention-ia"><span aria-hidden="true">✨</span><span><strong>Images générées par IA</strong> · personnages et scènes fictifs</span></p>
   </header>
 
-  <!-- La galerie viendra ici -->
-  <p class="vide"><span aria-hidden="true">🎨</span>Les premières images arrivent bientôt.</p>
+  <nav class="filtres" aria-label="Filtrer les images"></nav>
+  <div class="galerie" id="galerie"></div>
+  <p class="vide" id="vide" hidden>Aucune image dans cette catégorie pour l'instant.</p>
+
+  <footer class="mentions">
+    <h2>À propos de ces images</h2>
+    <p>Toutes les images de cette page sont générées par intelligence artificielle (ComfyUI). Les personnes représentées sont fictives : toute ressemblance avec une personne réelle serait fortuite.</p>
+    <p>Certaines images sont des fan arts non officiels, réalisés par passion, sans but commercial et sans aucune affiliation avec les ayants droit. Les noms, personnages et univers cités (par exemple Warhammer, Star Wars, mangas, films ou séries) sont des marques ou des œuvres appartenant à leurs propriétaires respectifs.</p>
+    <p>Si vous êtes titulaire de droits et souhaitez qu'une image soit retirée, contactez-moi : elle le sera dans les plus brefs délais.</p>
+  </footer>
 </div>
+
+<dialog class="visionneuse" id="visionneuse" aria-label="Image en grand">
+  <button class="fermer" type="button" aria-label="Fermer">✕</button>
+  <button class="nav prec" type="button" aria-label="Image précédente">‹</button>
+  <img alt="">
+  <div class="legende"></div>
+  <button class="nav suiv" type="button" aria-label="Image suivante">›</button>
+</dialog>
+
+<script>
+/* =====================================================================
+   RÉGLAGES : à remplir une seule fois.
+   La page lit votre dépôt GitHub et affiche toutes les images trouvées
+   dans DOSSIER et ses sous-dossiers. Rien à mettre à jour à la main.
+
+   Organisation : un sous-dossier = un thème, les images dedans en vrac.
+     images/scenes/arlequin.jpg       -> thème "Scènes"
+     images/paysages/arbre.jpg        -> thème "Paysages"
+     images/warhammer-40k/marine.jpg  -> thème "Warhammer 40,000" + pastille fan art
+   ===================================================================== */
+const GITHUB_UTILISATEUR = "mbianchessi";   // votre nom d'utilisateur GitHub
+const GITHUB_DEPOT       = "mon-site";      // nom du dépôt
+const GITHUB_BRANCHE     = "main";          // branche publiée
+const DOSSIER            = "images";        // dossier racine des images dans le dépôt
+const URL_BASE           = "/";             // "/" si le site est publié avec GitHub Pages depuis la racine du dépôt
+
+/* Thèmes de fan art : nom du dossier -> nom affiché du thème + propriétaire (pour la pastille).
+   Un dossier qui figure ici reçoit automatiquement la pastille "Fan art". */
+const FANART = {
+  "warhammer-40k": { nom: "Warhammer 40,000", proprietaire: "Games Workshop" },
+  "star-wars":     { nom: "Star Wars",        proprietaire: "Lucasfilm" },
+};
+
+/* Nom affiché pour chaque thème (sinon le nom du dossier est utilisé). */
+const NOMS_THEMES = { scenes: "Scènes", paysages: "Paysages" };
+
+/* Facultatif : un titre et une description pour une image précise (clé = nom du fichier). */
+const DETAILS = {
+  // "arlequin.webp": { titre: "L'arlequin", alt: "Petite fille en arlequin qui jongle à Venise" },
+};
+
+/* ===================================================================== */
+const EXTENSIONS = /\.(webp|jpe?g|png|avif|gif)$/i;
+const galerie = document.getElementById("galerie");
+const vide = document.getElementById("vide");
+const filtres = document.querySelector(".filtres");
+const visionneuse = document.getElementById("visionneuse");
+const grandeImage = visionneuse.querySelector("img");
+const legende = visionneuse.querySelector(".legende");
+let OEUVRES = [];
+let visibles = [];
+let courant = 0;
+
+const joli = t => {
+  const s = decodeURIComponent(t).replace(/[-_]+/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/* Titre par défaut tiré du nom de fichier ; les noms ComfyUI (2026-12-22_image_...) donnent la date. */
+function titreDepuisFichier(nom) {
+  const base = nom.replace(EXTENSIONS, "");
+  const d = base.match(/^(\d{4})-(\d{2})-(\d{2})_/);
+  if (d) return "Création du " + d[3] + "/" + d[2] + "/" + d[1];
+  return joli(base);
+}
+
+function depuisChemin(chemin) {
+  const parts = chemin.slice(DOSSIER.length + 1).split("/");
+  const fichier = parts.pop();
+  const categorie = parts[0];
+  const fa = FANART[categorie];
+  const det = DETAILS[fichier] || {};
+  const titre = det.titre || titreDepuisFichier(fichier);
+  return {
+    src: URL_BASE + chemin.split("/").map(encodeURIComponent).join("/"),
+    fichier, categorie, titre,
+    univers: fa ? fa.nom + " – " + fa.proprietaire : null,
+    alt: det.alt || titre,
+  };
+}
+
+const nomTheme = c => (FANART[c] && FANART[c].nom) || NOMS_THEMES[c] || joli(c);
+
+async function charger() {
+  const url = "https://api.github.com/repos/" + GITHUB_UTILISATEUR + "/" + GITHUB_DEPOT +
+              "/git/trees/" + GITHUB_BRANCHE + "?recursive=1";
+  const rep = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+  if (!rep.ok) throw new Error("GitHub a répondu " + rep.status);
+  const data = await rep.json();
+  return data.tree
+    .filter(e => e.type === "blob" && e.path.startsWith(DOSSIER + "/") && EXTENSIONS.test(e.path)
+                 && e.path.slice(DOSSIER.length + 1).includes("/"))
+    .map(e => depuisChemin(e.path))
+    /* les noms les plus récents (ou alphabétiquement derniers) en premier */
+    .sort((a, b) => b.fichier.localeCompare(a.fichier, "fr", { numeric: true }));
+}
+
+function pastilles(o) {
+  const box = document.createElement("div");
+  box.className = "pastilles";
+  const ia = document.createElement("span");
+  ia.className = "badge"; ia.textContent = "IA";
+  box.append(ia);
+  if (o.univers) {
+    const fa = document.createElement("span");
+    fa.className = "badge fanart"; fa.textContent = "Fan art · " + o.univers;
+    box.append(fa);
+  }
+  return box;
+}
+
+function titre(o) {
+  const t = document.createElement("p");
+  t.className = "titre"; t.textContent = o.titre;
+  return t;
+}
+
+function afficher(cat) {
+  visibles = OEUVRES.filter(o => cat === "tout" || o.categorie === cat);
+  galerie.replaceChildren();
+  visibles.forEach((o, i) => {
+    const fig = document.createElement("figure");
+    fig.className = "oeuvre";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-label", "Voir en grand : " + o.titre);
+    const img = document.createElement("img");
+    img.src = o.src; img.alt = o.alt;
+    img.loading = "lazy"; img.decoding = "async";
+    btn.append(img);
+    btn.addEventListener("click", () => ouvrir(i));
+    const cap = document.createElement("figcaption");
+    cap.append(titre(o), pastilles(o));
+    fig.append(btn, cap);
+    galerie.append(fig);
+  });
+  vide.hidden = visibles.length > 0;
+  filtres.querySelectorAll("button").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
+}
+
+function construireFiltres() {
+  const cats = [...new Set(OEUVRES.map(o => o.categorie))]
+    .sort((a, b) => nomTheme(a).localeCompare(nomTheme(b), "fr"));
+  if (cats.length < 2) return;
+  [["tout", "Tout"], ...cats.map(c => [c, nomTheme(c)])].forEach(([cat, nom]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.cat = cat; b.textContent = nom;
+    b.addEventListener("click", () => afficher(cat));
+    filtres.append(b);
+  });
+}
+
+function montrer(i) {
+  courant = (i + visibles.length) % visibles.length;
+  const o = visibles[courant];
+  grandeImage.src = o.src;
+  grandeImage.alt = o.alt;
+  legende.replaceChildren(titre(o), pastilles(o));
+  visionneuse.querySelectorAll(".nav").forEach(b => b.hidden = visibles.length < 2);
+}
+
+function ouvrir(i) { montrer(i); visionneuse.showModal(); }
+
+visionneuse.querySelector(".fermer").addEventListener("click", () => visionneuse.close());
+visionneuse.querySelector(".prec").addEventListener("click", () => montrer(courant - 1));
+visionneuse.querySelector(".suiv").addEventListener("click", () => montrer(courant + 1));
+visionneuse.addEventListener("click", e => { if (e.target === visionneuse) visionneuse.close(); });
+document.addEventListener("keydown", e => {
+  if (!visionneuse.open) return;
+  if (e.key === "ArrowLeft") montrer(courant - 1);
+  if (e.key === "ArrowRight") montrer(courant + 1);
+});
+
+vide.hidden = false;
+vide.textContent = "Chargement des images…";
+charger()
+  .then(liste => {
+    OEUVRES = liste;
+    vide.textContent = "Aucune image pour l'instant.";
+    construireFiltres();
+    afficher("tout");
+  })
+  .catch(err => {
+    console.error(err);
+    vide.hidden = false;
+    vide.textContent = "Impossible de charger les images pour le moment. Réessayez dans quelques minutes.";
+  });
+</script>
 </body>
 </html>
