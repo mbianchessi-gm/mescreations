@@ -125,6 +125,29 @@ header p { margin: 0; color: var(--muted); }
 }
 .mentions h2 { font: 800 1rem/1.2 var(--display); color: var(--ink); margin: 0 0 10px; }
 .mentions p { margin: 0 0 10px; }
+
+/* Cartes de thèmes (page principale) */
+.themes {
+  display: grid; gap: 20px; margin-top: 28px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+.theme {
+  display: block; text-decoration: none; color: inherit;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+a.theme:hover { border-color: var(--accent); transform: translateY(-2px); }
+.theme .couverture { aspect-ratio: 3 / 2; background: var(--bg); overflow: hidden; }
+.theme .couverture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.theme .infos { padding: 14px 16px 16px; }
+.theme .nom { font: 800 1.3rem/1.2 var(--display); margin: 0 0 4px; }
+.theme .compte { color: var(--muted); font-size: 0.9rem; margin: 0 0 8px; }
+.theme .bientot { color: var(--muted); font-size: 0.85rem; font-style: italic; margin: 8px 0 0; }
+
+/* Présentation d'un thème (pages des sous-dossiers) */
+.presentation { margin-top: 18px; max-width: 72ch; }
+.presentation p { margin: 0 0 10px; }
+.presentation ul { margin: 0 0 10px; padding-left: 1.2em; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -132,208 +155,141 @@ header p { margin: 0; color: var(--muted); }
   <a class="retour" href="/">← Accueil</a>
   <header>
     <h1>Mes créations</h1>
-    <p>Images générées avec ComfyUI.</p>
+    <p>Images générées avec ComfyUI, rangées par thème.</p>
     <p class="mention-ia"><span aria-hidden="true">✨</span><span><strong>Images générées par IA</strong> · personnages et scènes fictifs</span></p>
   </header>
 
-  <nav class="filtres" aria-label="Filtrer les images"></nav>
-  <div class="galerie" id="galerie"></div>
-  <p class="vide" id="vide" hidden>Aucune image dans cette catégorie pour l'instant.</p>
+  <div class="themes" id="themes"></div>
+  <p class="vide" id="vide">Chargement des thèmes…</p>
 
   <footer class="mentions">
     <h2>À propos de ces images</h2>
-    <p>Toutes les images de cette page sont générées par intelligence artificielle (ComfyUI). Les personnes représentées sont fictives : toute ressemblance avec une personne réelle serait fortuite.</p>
+    <p>Toutes les images de ce site sont générées par intelligence artificielle (ComfyUI). Les personnes représentées sont fictives : toute ressemblance avec une personne réelle serait fortuite.</p>
     <p>Certaines images sont des fan arts non officiels, réalisés par passion, sans but commercial et sans aucune affiliation avec les ayants droit. Les noms, personnages et univers cités (par exemple Warhammer, Star Wars, mangas, films ou séries) sont des marques ou des œuvres appartenant à leurs propriétaires respectifs.</p>
     <p>Si vous êtes titulaire de droits et souhaitez qu'une image soit retirée, contactez-moi : elle le sera dans les plus brefs délais.</p>
   </footer>
 </div>
 
-<dialog class="visionneuse" id="visionneuse" aria-label="Image en grand">
-  <button class="fermer" type="button" aria-label="Fermer">✕</button>
-  <button class="nav prec" type="button" aria-label="Image précédente">‹</button>
-  <img alt="">
-  <div class="legende"></div>
-  <button class="nav suiv" type="button" aria-label="Image suivante">›</button>
-</dialog>
-
 <script>
 /* =====================================================================
-   RÉGLAGES : à remplir une seule fois.
-   La page lit votre dépôt GitHub et affiche toutes les images trouvées
-   dans DOSSIER et ses sous-dossiers. Rien à mettre à jour à la main.
-
-   Organisation : un sous-dossier = un thème, les images dedans en vrac.
-     images/scenes/arlequin.jpg       -> thème "Scènes"
-     images/paysages/arbre.jpg        -> thème "Paysages"
-     images/warhammer-40k/marine.jpg  -> thème "Warhammer 40,000" + pastille fan art
+   RÉGLAGES
+   La page lit le dépôt GitHub : chaque sous-dossier qui contient des images
+   devient une carte de thème, qui renvoie vers le index.html de ce dossier.
+   Un nouveau dossier apparaît tout seul, rien à modifier ici.
    ===================================================================== */
-const GITHUB_UTILISATEUR = "mbianchessi";   // votre nom d'utilisateur GitHub
-const GITHUB_DEPOT       = "mon-site";      // nom du dépôt
-const GITHUB_BRANCHE     = "main";          // branche publiée
-const DOSSIER            = "images";        // dossier racine des images dans le dépôt
-const URL_BASE           = "/";             // "/" si le site est publié avec GitHub Pages depuis la racine du dépôt
+const GITHUB_UTILISATEUR = "mbianchessi-gm";
+const GITHUB_DEPOT       = "mescreations";
+const GITHUB_BRANCHE     = "main";
 
-/* Thèmes de fan art : nom du dossier -> nom affiché du thème + propriétaire (pour la pastille).
-   Un dossier qui figure ici reçoit automatiquement la pastille "Fan art". */
+/* Facultatif : nom affiché d'un dossier (clé = nom du dossier en minuscules).
+   Sans ligne ici, le nom du dossier est mis en forme : "Vie-Courante" -> "Vie Courante". */
+const NOMS_THEMES = {
+  "jeanne-darc":   "Jeanne d'Arc",
+  "vie-courante":  "Vie courante",
+  "warhammer-40k": "Warhammer 40,000",
+};
+
+/* Dossiers de fan art : ils reçoivent la pastille "Fan art · univers – propriétaire". */
 const FANART = {
-  "warhammer-40k": { nom: "Warhammer 40,000", proprietaire: "Games Workshop" },
-  "star-wars":     { nom: "Star Wars",        proprietaire: "Lucasfilm" },
+  "warhammer-40k": "Warhammer 40,000 – Games Workshop",
+  "star-wars":     "Star Wars – Lucasfilm",
 };
 
-/* Nom affiché pour chaque thème (sinon le nom du dossier est utilisé). */
-const NOMS_THEMES = { scenes: "Scènes", paysages: "Paysages" };
+/* ---------- Lecture du dépôt (commun aux pages) ---------- */
+const EXTENSIONS = /\.(jpe?g|png|webp|avif|gif)$/i;
 
-/* Facultatif : un titre et une description pour une image précise (clé = nom du fichier). */
-const DETAILS = {
-  // "arlequin.webp": { titre: "L'arlequin", alt: "Petite fille en arlequin qui jongle à Venise" },
-};
-
-/* ===================================================================== */
-const EXTENSIONS = /\.(webp|jpe?g|png|avif|gif)$/i;
-const galerie = document.getElementById("galerie");
-const vide = document.getElementById("vide");
-const filtres = document.querySelector(".filtres");
-const visionneuse = document.getElementById("visionneuse");
-const grandeImage = visionneuse.querySelector("img");
-const legende = visionneuse.querySelector(".legende");
-let OEUVRES = [];
-let visibles = [];
-let courant = 0;
-
-const joli = t => {
-  const s = decodeURIComponent(t).replace(/[-_]+/g, " ").trim();
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
-/* Titre par défaut tiré du nom de fichier ; les noms ComfyUI (2026-12-22_image_...) donnent la date. */
-function titreDepuisFichier(nom) {
-  const base = nom.replace(EXTENSIONS, "");
-  const d = base.match(/^(\d{4})-(\d{2})-(\d{2})_/);
-  if (d) return "Création du " + d[3] + "/" + d[2] + "/" + d[1];
-  return joli(base);
-}
-
-function depuisChemin(chemin) {
-  const parts = chemin.slice(DOSSIER.length + 1).split("/");
-  const fichier = parts.pop();
-  const categorie = parts[0];
-  const fa = FANART[categorie];
-  const det = DETAILS[fichier] || {};
-  const titre = det.titre || titreDepuisFichier(fichier);
-  return {
-    src: URL_BASE + chemin.split("/").map(encodeURIComponent).join("/"),
-    fichier, categorie, titre,
-    univers: fa ? fa.nom + " – " + fa.proprietaire : null,
-    alt: det.alt || titre,
-  };
-}
-
-const nomTheme = c => (FANART[c] && FANART[c].nom) || NOMS_THEMES[c] || joli(c);
-
-async function charger() {
+/* Liste des fichiers du dépôt, gardée 5 minutes dans le navigateur pour limiter les appels à GitHub. */
+async function lireDepot() {
+  const cle = "arbo-" + GITHUB_UTILISATEUR + "/" + GITHUB_DEPOT + "@" + GITHUB_BRANCHE;
+  try {
+    const c = JSON.parse(sessionStorage.getItem(cle));
+    if (c && Date.now() - c.t < 5 * 60 * 1000) return c.chemins;
+  } catch (e) {}
   const url = "https://api.github.com/repos/" + GITHUB_UTILISATEUR + "/" + GITHUB_DEPOT +
               "/git/trees/" + GITHUB_BRANCHE + "?recursive=1";
   const rep = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
   if (!rep.ok) throw new Error("GitHub a répondu " + rep.status);
-  const data = await rep.json();
-  return data.tree
-    .filter(e => e.type === "blob" && e.path.startsWith(DOSSIER + "/") && EXTENSIONS.test(e.path)
-                 && e.path.slice(DOSSIER.length + 1).includes("/"))
-    .map(e => depuisChemin(e.path))
-    /* les noms les plus récents (ou alphabétiquement derniers) en premier */
-    .sort((a, b) => b.fichier.localeCompare(a.fichier, "fr", { numeric: true }));
+  const chemins = (await rep.json()).tree.filter(e => e.type === "blob").map(e => e.path);
+  try { sessionStorage.setItem(cle, JSON.stringify({ t: Date.now(), chemins })); } catch (e) {}
+  return chemins;
 }
 
-function pastilles(o) {
-  const box = document.createElement("div");
-  box.className = "pastilles";
+const joli = t => {
+  const s = t.replace(/[-_]+/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/* Les noms ComfyUI (2026-12-22_image_...) sont triés du plus récent au plus ancien. */
+const plusRecentDabord = (a, b) => b.localeCompare(a, "fr", { numeric: true });
+
+/* ---------- Page principale ---------- */
+const zone = document.getElementById("themes");
+const vide = document.getElementById("vide");
+
+function carte(dossier, images, aUnePage) {
+  const cle = dossier.toLowerCase();
+  const nom = NOMS_THEMES[cle] || joli(dossier);
+  const el = document.createElement(aUnePage ? "a" : "div");
+  el.className = "theme";
+  if (aUnePage) el.href = "./" + encodeURIComponent(dossier) + "/";
+
+  const couv = document.createElement("div");
+  couv.className = "couverture";
+  const img = document.createElement("img");
+  img.src = "./" + images[0].split("/").map(encodeURIComponent).join("/");
+  img.alt = "";
+  img.loading = "lazy"; img.decoding = "async";
+  couv.append(img);
+
+  const infos = document.createElement("div");
+  infos.className = "infos";
+  const h = document.createElement("h2");
+  h.className = "nom"; h.textContent = nom;
+  const c = document.createElement("p");
+  c.className = "compte";
+  c.textContent = images.length + (images.length > 1 ? " images" : " image");
+  infos.append(h, c);
+  const badges = document.createElement("div");
+  badges.className = "pastilles";
   const ia = document.createElement("span");
   ia.className = "badge"; ia.textContent = "IA";
-  box.append(ia);
-  if (o.univers) {
+  badges.append(ia);
+  if (FANART[cle]) {
     const fa = document.createElement("span");
-    fa.className = "badge fanart"; fa.textContent = "Fan art · " + o.univers;
-    box.append(fa);
+    fa.className = "badge fanart"; fa.textContent = "Fan art · " + FANART[cle];
+    badges.append(fa);
   }
-  return box;
+  infos.append(badges);
+  if (!aUnePage) {
+    const b = document.createElement("p");
+    b.className = "bientot"; b.textContent = "Page en préparation";
+    infos.append(b);
+  }
+  el.append(couv, infos);
+  return { el, nom };
 }
 
-function titre(o) {
-  const t = document.createElement("p");
-  t.className = "titre"; t.textContent = o.titre;
-  return t;
-}
-
-function afficher(cat) {
-  visibles = OEUVRES.filter(o => cat === "tout" || o.categorie === cat);
-  galerie.replaceChildren();
-  visibles.forEach((o, i) => {
-    const fig = document.createElement("figure");
-    fig.className = "oeuvre";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("aria-label", "Voir en grand : " + o.titre);
-    const img = document.createElement("img");
-    img.src = o.src; img.alt = o.alt;
-    img.loading = "lazy"; img.decoding = "async";
-    btn.append(img);
-    btn.addEventListener("click", () => ouvrir(i));
-    const cap = document.createElement("figcaption");
-    cap.append(titre(o), pastilles(o));
-    fig.append(btn, cap);
-    galerie.append(fig);
-  });
-  vide.hidden = visibles.length > 0;
-  filtres.querySelectorAll("button").forEach(b =>
-    b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
-}
-
-function construireFiltres() {
-  const cats = [...new Set(OEUVRES.map(o => o.categorie))]
-    .sort((a, b) => nomTheme(a).localeCompare(nomTheme(b), "fr"));
-  if (cats.length < 2) return;
-  [["tout", "Tout"], ...cats.map(c => [c, nomTheme(c)])].forEach(([cat, nom]) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.dataset.cat = cat; b.textContent = nom;
-    b.addEventListener("click", () => afficher(cat));
-    filtres.append(b);
-  });
-}
-
-function montrer(i) {
-  courant = (i + visibles.length) % visibles.length;
-  const o = visibles[courant];
-  grandeImage.src = o.src;
-  grandeImage.alt = o.alt;
-  legende.replaceChildren(titre(o), pastilles(o));
-  visionneuse.querySelectorAll(".nav").forEach(b => b.hidden = visibles.length < 2);
-}
-
-function ouvrir(i) { montrer(i); visionneuse.showModal(); }
-
-visionneuse.querySelector(".fermer").addEventListener("click", () => visionneuse.close());
-visionneuse.querySelector(".prec").addEventListener("click", () => montrer(courant - 1));
-visionneuse.querySelector(".suiv").addEventListener("click", () => montrer(courant + 1));
-visionneuse.addEventListener("click", e => { if (e.target === visionneuse) visionneuse.close(); });
-document.addEventListener("keydown", e => {
-  if (!visionneuse.open) return;
-  if (e.key === "ArrowLeft") montrer(courant - 1);
-  if (e.key === "ArrowRight") montrer(courant + 1);
-});
-
-vide.hidden = false;
-vide.textContent = "Chargement des images…";
-charger()
-  .then(liste => {
-    OEUVRES = liste;
-    vide.textContent = "Aucune image pour l'instant.";
-    construireFiltres();
-    afficher("tout");
+lireDepot()
+  .then(chemins => {
+    const dossiers = {};
+    const pages = new Set();
+    chemins.forEach(p => {
+      const parts = p.split("/");
+      if (parts.length !== 2) return;            /* uniquement dossier/fichier */
+      const [dossier, fichier] = parts;
+      if (fichier.toLowerCase() === "index.html") pages.add(dossier);
+      if (EXTENSIONS.test(fichier)) (dossiers[dossier] = dossiers[dossier] || []).push(p);
+    });
+    const cartes = Object.entries(dossiers).map(([d, imgs]) =>
+      carte(d, imgs.sort((a, b) => plusRecentDabord(a.split("/")[1], b.split("/")[1])), pages.has(d)));
+    cartes.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    zone.replaceChildren(...cartes.map(c => c.el));
+    vide.textContent = "Aucun thème pour l'instant.";
+    vide.hidden = cartes.length > 0;
   })
   .catch(err => {
     console.error(err);
-    vide.hidden = false;
-    vide.textContent = "Impossible de charger les images pour le moment. Réessayez dans quelques minutes.";
+    vide.textContent = "Impossible de charger les thèmes pour le moment. Réessayez dans quelques minutes.";
   });
 </script>
 </body>
