@@ -196,7 +196,7 @@ const GITHUB_BRANCHE     = "main";
 const FANART = "";
 
 /* Facultatif : un titre et une description par image (clé = nom exact du fichier).
-   Sans ligne ici, le titre vient du nom du fichier (ou de sa date pour un nom ComfyUI).
+   Sans ligne ici, le titre vient du nom du fichier ; un nom ComfyUI n'affiche pas de titre.
    Exemple :
    "2026-12-22_image_185731_00003_.webp": { titre: "L'arlequin", alt: "Petite fille en arlequin qui jongle à Venise" },
 */
@@ -248,7 +248,7 @@ let courant = 0;
 function titreDepuisFichier(nom) {
   const base = nom.replace(EXTENSIONS, "");
   const d = base.match(/^(\d{4})-(\d{2})-(\d{2})_/);
-  if (d) return "Création du " + d[3] + "/" + d[2] + "/" + d[1];
+  if (d) return "";   /* nom ComfyUI : pas de titre affiché */
   return joli(base);
 }
 
@@ -267,6 +267,7 @@ function pastilles() {
 }
 
 function titre(o) {
+  if (!o.titre) return document.createTextNode("");
   const t = document.createElement("p");
   t.className = "titre"; t.textContent = o.titre;
   return t;
@@ -279,7 +280,7 @@ function afficher() {
     fig.className = "oeuvre";
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.setAttribute("aria-label", "Voir en grand : " + o.titre);
+    btn.setAttribute("aria-label", o.titre ? "Voir en grand : " + o.titre : "Voir en grand");
     const img = document.createElement("img");
     img.src = o.src; img.alt = o.alt;
     img.loading = "lazy"; img.decoding = "async";
