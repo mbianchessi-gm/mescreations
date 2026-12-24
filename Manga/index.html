@@ -157,7 +157,7 @@ a.theme:hover { border-color: var(--accent); transform: translateY(-2px); }
     <!-- Titre et présentation du thème : modifiez librement ce bloc. -->
     <h1>Manga</h1>
     <div class="presentation">
-      <p>Illustration stylisée manga</p>
+      <p>Illustration stylisée manga.</p>
     </div>
     <p class="mention-ia"><span aria-hidden="true">✨</span><span><strong>Images générées par IA</strong> · personnages et scènes fictifs</span></p>
   </header>
@@ -168,8 +168,8 @@ a.theme:hover { border-color: var(--accent); transform: translateY(-2px); }
   <footer class="mentions">
     <h2>À propos de ces images</h2>
     <p>Toutes les images de ce site sont générées par intelligence artificielle (ComfyUI). Les personnes représentées sont fictives : toute ressemblance avec une personne réelle serait fortuite.</p>
-    <p>Certains thèmes sont des fan arts non officiels, réalisés par passion, sans but commercial et sans aucune affiliation avec les ayants droit. Les marques et univers concernés sont indiqués dans chaque thème et restent la propriété de leurs détenteurs respectifs.
-Si vous êtes titulaire de droits et souhaitez qu'une image soit retirée, contactez-moi : elle le sera dans les plus brefs délais.</p>
+    <p>Certains thèmes sont des fan arts non officiels, réalisés par passion, sans but commercial et sans aucune affiliation avec les ayants droit. Les marques et univers concernés sont indiqués dans chaque thème et restent la propriété de leurs détenteurs respectifs.</p>
+    <p>Si vous êtes titulaire de droits et souhaitez qu'une image soit retirée, contactez-moi : elle le sera dans les plus brefs délais.</p>
   </footer>
 </div>
 
@@ -186,7 +186,7 @@ Si vous êtes titulaire de droits et souhaitez qu'une image soit retirée, conta
    RÉGLAGES
    Cette page affiche toutes les images de SON dossier (détecté tout seul).
    Pour un nouveau thème : copiez ce fichier dans le nouveau dossier,
-   puis changez le titre, la présentation et les deux lignes ci-dessous.
+   puis changez le titre, la présentation et la ligne FANART ci-dessous.
    ===================================================================== */
 const GITHUB_UTILISATEUR = "mbianchessi-gm";
 const GITHUB_DEPOT       = "mescreations";
@@ -196,10 +196,12 @@ const GITHUB_BRANCHE     = "main";
 const FANART = "";
 
 /* Facultatif : un titre et une description par image (clé = nom exact du fichier).
-   Sans ligne ici, le titre vient du nom du fichier (ou de sa date pour un nom ComfyUI). */
+   Sans ligne ici, le titre vient du nom du fichier (ou de sa date pour un nom ComfyUI).
+   Exemple :
+   "2026-12-22_image_185731_00003_.webp": { titre: "L'arlequin", alt: "Petite fille en arlequin qui jongle à Venise" },
+*/
 const DETAILS = {
-  "2026-12-23_image_112737_00001_.png": { titre: "Prière au pré",
-    alt: "Une jeune fille agenouillée prie dans l'herbe haute parmi les moutons, devant une chapelle et des chaumières" }
+
 };
 
 /* ---------- Lecture du dépôt (commun aux pages) ---------- */
